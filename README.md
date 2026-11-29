@@ -43,8 +43,7 @@ Supporting tools and actions used by this project:
 
 ## Baseline build with GitHub Actions
 
-The workflow runs automatically on pushes to `main` and can also be run
-manually from
+The manual workflow is
 [`MSM8953 / SDM450 kernel baseline`](.github/workflows/msm8953-baseline.yml).
 It uses `vendor/msm8953-perf_defconfig`, Clang 12, and builds `Image.gz` plus
 the generic MSM8953/SDM450 DTBs.
@@ -52,8 +51,8 @@ the generic MSM8953/SDM450 DTBs.
 To run it, push this branch to a GitHub repository where you can run Actions,
 then choose **Actions → MSM8953 / SDM450 kernel baseline → Run workflow**. The
 workflow uploads the image, DTBs, resolved `.config`, build information, and
-checksums as an artifact retained for 14 days. See [`PORTING_CI.md`](PORTING_CI.md)
-for details.
+checksums as an artifact retained for 14 days; failed builds upload a diagnostic
+log for 7 days. See [`PORTING_CI.md`](PORTING_CI.md) for details.
 
 ## Next porting work
 

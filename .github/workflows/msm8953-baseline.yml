@@ -58,7 +58,18 @@ jobs:
           LLVM: "1"
           KBUILD_BUILD_USER: github-actions
           KBUILD_BUILD_HOST: ubuntu-22.04
-        run: make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc)" Image.gz dtbs
+        run: |
+          set -o pipefail
+          make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc)" Image.gz dtbs 2>&1 | tee out/kernel-build.log
+
+      - name: Upload kernel build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: msm8953-build-log-${{ github.sha }}
+          path: out/kernel-build.log
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Collect build artifacts
         run: |
