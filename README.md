@@ -43,7 +43,8 @@ Supporting tools and actions used by this project:
 
 ## Baseline build with GitHub Actions
 
-The manual workflow is
+The workflow runs automatically on pushes to `main` and can also be run
+manually from
 [`MSM8953 / SDM450 kernel baseline`](.github/workflows/msm8953-baseline.yml).
 It uses `vendor/msm8953-perf_defconfig`, Clang 12, and builds `Image.gz` plus
 the generic MSM8953/SDM450 DTBs.
