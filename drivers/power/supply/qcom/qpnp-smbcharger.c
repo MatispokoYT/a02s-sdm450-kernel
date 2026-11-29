@@ -2703,6 +2703,7 @@ static int smbchg_system_temp_level_set(struct smbchg_chip *chip,
             pr_err("Couldn't disable DC thermal ICL vote rc=%d\n",
                 rc);
     } else {
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
         int mach = xiaomi_msm8953_mach_get();
         int is_tiffany_or_vince = (mach == XIAOMI_MSM8953_MACH_TIFFANY || 
                                    mach == XIAOMI_MSM8953_MACH_VINCE);
@@ -2713,8 +2714,11 @@ static int smbchg_system_temp_level_set(struct smbchg_chip *chip,
             
             thermal_icl_ma = (int)hvdcp_thermal_mitigation[chip->therm_lvl_sel];
         } else {
+#endif
             thermal_icl_ma = (int)chip->thermal_mitigation[chip->therm_lvl_sel];
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
         }
+#endif
 
         rc = vote(chip->usb_icl_votable, THERMAL_ICL_VOTER, true,
                     thermal_icl_ma);
@@ -6126,6 +6130,7 @@ static int smbchg_dc_is_writeable(struct power_supply *psy,
 #define BAT_TERM_MISSING_BIT	BIT(7)
 static bool smbchg_has_thermal_float_voltage_comp(void)
 {
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
 	switch (xiaomi_msm8953_mach_get()) {
 	case XIAOMI_MSM8953_MACH_MIDO:
 	case XIAOMI_MSM8953_MACH_SAKURA:
@@ -6134,6 +6139,9 @@ static bool smbchg_has_thermal_float_voltage_comp(void)
 	default:
 		return false;
 	}
+#else
+	return false;
+#endif
 }
 
 static irqreturn_t batt_hot_handler(int irq, void *_chip)
@@ -7258,6 +7266,7 @@ static int smbchg_hw_init(struct smbchg_chip *chip)
 				rc);
 	}
 
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
 	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_MIDO) {
 		u8 reg = 0;
 
@@ -7274,6 +7283,7 @@ static int smbchg_hw_init(struct smbchg_chip *chip)
 				rc);
 		}
 	}
+#endif
 
 	if (chip->otg_pinctrl) {
 		/* configure OTG enable to pin control active low */
@@ -8011,7 +8021,9 @@ static void rerun_hvdcp_det_if_necessary(struct smbchg_chip *chip)
 static int smbchg_probe(struct platform_device *pdev)
 {
 	int rc;
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
 	enum xiaomi_msm8953_mach_types mach = xiaomi_msm8953_mach_get();
+#endif
 	struct smbchg_chip *chip;
 	struct power_supply *typec_psy = NULL;
 	const char *typec_psy_name;
@@ -8019,12 +8031,16 @@ static int smbchg_probe(struct platform_device *pdev)
 	struct power_supply_config batt_psy_cfg = {};
 	struct power_supply_config dc_psy_cfg = {};
 
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
 	if (mach == XIAOMI_MSM8953_MACH_VINCE ||
 	    mach == XIAOMI_MSM8953_MACH_TIFFANY) {
 		smbchg_default_hvdcp_icl_ma = 2500;
 	} else {
+#endif
 		smbchg_default_hvdcp_icl_ma = 1800;
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
 	}
+#endif
 
 	if (of_property_read_bool(pdev->dev.of_node, "qcom,external-typec")) {
 		/* read the type power supply name */
