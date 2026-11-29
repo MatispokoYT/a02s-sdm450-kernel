@@ -1,0 +1,85 @@
+name: MSM8953 / SDM450 kernel baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: msm8953-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build perf defconfig, Image.gz, and Qualcomm DTBs
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out kernel
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y \
+            bc \
+            bison \
+            build-essential \
+            clang-12 \
+            device-tree-compiler \
+            flex \
+            gcc-aarch64-linux-gnu \
+            libelf-dev \
+            libssl-dev \
+            lld-12 \
+            llvm-12 \
+            python3 \
+            rsync
+          echo "/usr/lib/llvm-12/bin" >> "$GITHUB_PATH"
+
+      - name: Configure MSM8953 / SDM450 baseline
+        env:
+          ARCH: arm64
+          CROSS_COMPILE: aarch64-linux-gnu-
+          LLVM: "1"
+          KBUILD_BUILD_USER: github-actions
+          KBUILD_BUILD_HOST: ubuntu-22.04
+        run: make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" vendor/msm8953-perf_defconfig
+
+      - name: Build kernel image and Qualcomm device trees
+        env:
+          ARCH: arm64
+          CROSS_COMPILE: aarch64-linux-gnu-
+          LLVM: "1"
+          KBUILD_BUILD_USER: github-actions
+          KBUILD_BUILD_HOST: ubuntu-22.04
+        run: make O=out ARCH="$ARCH" LLVM="$LLVM" CROSS_COMPILE="$CROSS_COMPILE" -j"$(nproc)" Image.gz dtbs
+
+      - name: Collect build artifacts
+        run: |
+          set -eu
+          test -s out/arch/arm64/boot/Image.gz
+          mkdir -p artifacts/dtbs
+          cp out/arch/arm64/boot/Image.gz artifacts/
+          cp out/.config artifacts/kernel.config
+          find out/arch/arm64/boot/dts/vendor/qcom -maxdepth 1 -type f -name '*.dtb' -exec cp {} artifacts/dtbs/ \;
+          test -n "$(find artifacts/dtbs -type f -name '*.dtb' -print -quit)"
+          {
+            echo "Kernel repository: $GITHUB_REPOSITORY"
+            echo "Kernel revision: $(git rev-parse HEAD)"
+            echo "Defconfig: vendor/msm8953-perf_defconfig"
+            echo "Compiler: $(clang --version | head -n 1)"
+            echo "Image: Image.gz (baseline only; not an A02Q boot image)"
+            echo "DTBs: generic Qualcomm MSM8953/SDM450 device trees"
+          } > artifacts/BUILD-INFO.txt
+          find artifacts -type f -print0 | sort -z | xargs -0 sha256sum > artifacts/SHA256SUMS
+
+      - name: Upload kernel and DTB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: msm8953-sdm450-baseline-${{ github.sha }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
