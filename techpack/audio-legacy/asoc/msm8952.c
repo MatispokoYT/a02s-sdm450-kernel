@@ -381,7 +381,9 @@ int is_ext_spk_gpio_support(struct platform_device *pdev,
 			struct msm_asoc_mach_data *pdata)
 {
 	const char *spk_ext_pa = "qcom,msm-spk-ext-pa";
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY)
 	int mach = xiaomi_msm8953_mach_get();
+#endif
 
 	pr_debug("%s:Enter\n", __func__);
 
@@ -397,11 +399,11 @@ int is_ext_spk_gpio_support(struct platform_device *pdev,
 				__func__, pdata->spk_ext_pa_gpio);
 			return -EINVAL;
 		}
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY)
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY)
 		if (mach == XIAOMI_MSM8953_MACH_TIFFANY)
             ext_pa_gpio = pdata->spk_ext_pa_gpio;
 #endif
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
 		if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_MIDO)
             gpio_direction_output(pdata->spk_ext_pa_gpio, 0);
 #endif
@@ -414,10 +416,14 @@ static int enable_spk_ext_pa(struct snd_soc_component *component, int enable)
 	struct snd_soc_card *card = component->card;
     struct msm_asoc_mach_data *pdata = snd_soc_card_get_drvdata(card);
     int ret = 0;
-	int pa_mode = EXT_PA_MODE;
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && (IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO) || IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY))
 	int mach = xiaomi_msm8953_mach_get();
+#endif
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
+	int pa_mode = EXT_PA_MODE;
 	int is_mido = (mach == XIAOMI_MSM8953_MACH_MIDO);
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY)
+#endif
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY)
 	int is_tiffany = (mach == XIAOMI_MSM8953_MACH_TIFFANY);
 #endif
 
@@ -427,7 +433,7 @@ static int enable_spk_ext_pa(struct snd_soc_component *component, int enable)
 		return -EINVAL;
 	}
 
-#if IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY)
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_TIFFANY)
 	if (is_tiffany) {
 		ext_pa_status = enable;
 	}
@@ -437,6 +443,7 @@ static int enable_spk_ext_pa(struct snd_soc_component *component, int enable)
         enable ? "Enable" : "Disable");
 
     if (enable) {
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
 		if (is_mido) {
             while (pa_mode > 0) {
                 gpio_set_value_cansleep(pdata->spk_ext_pa_gpio, 0);
@@ -446,6 +453,7 @@ static int enable_spk_ext_pa(struct snd_soc_component *component, int enable)
                 pa_mode--;
             }
         } else {
+#endif
             ret = msm_cdc_pinctrl_select_active_state(pdata->spk_ext_pa_gpio_p);
             if (ret) {
                 pr_err("%s: gpio set cannot be activated %s\n",
@@ -453,11 +461,17 @@ static int enable_spk_ext_pa(struct snd_soc_component *component, int enable)
                 return ret;
             }
             gpio_set_value_cansleep(pdata->spk_ext_pa_gpio, enable);
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
         }
+#endif
     } else {
 		gpio_set_value_cansleep(pdata->spk_ext_pa_gpio, enable);
 
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953) && IS_ENABLED(CONFIG_MACH_XIAOMI_MIDO)
 		if (!is_mido) {
+#else
+		{
+#endif
 			ret = msm_cdc_pinctrl_select_sleep_state(
 				pdata->spk_ext_pa_gpio_p);
 			if (ret) {
@@ -3675,13 +3689,17 @@ parse_mclk_freq:
 			__func__, spk_ext_pa);
 	}
 
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
 	if (xiaomi_msm8953_mach_get() == XIAOMI_MSM8953_MACH_TIFFANY) {
 		pdata->spk_ext_pa_gpio_p = of_parse_phandle(pdev->dev.of_node,
 					"qcom,cdc-ext-pa-gpios", 0);
 	} else {
+#endif
 		pdata->spk_ext_pa_gpio_p = of_parse_phandle(pdev->dev.of_node,
 					spk_ext_pa, 0);
+#if IS_ENABLED(CONFIG_MACH_XIAOMI_MSM8953)
 	}
+#endif
 
 	ret = is_us_eu_switch_gpio_support(pdev, pdata);
 	if (ret < 0) {
